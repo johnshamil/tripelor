@@ -151,3 +151,55 @@ test("bank transaction request uses app ID and never sends the key in body", asy
     else process.env.BML_LIVE_APPLICATION_ID = appBefore;
   }
 });
+
+
+test("v2 payment request uses unsigned Connect endpoint and preserves USD minor units (mocked only)", async () => {
+  const fetchBefore = global.fetch;
+  const versionBefore = process.env.BML_TRANSACTION_API_VERSION;
+  const keyBefore = process.env.BML_LIVE_API_KEY;
+  const appBefore = process.env.BML_LIVE_APPLICATION_ID;
+  process.env.BML_TRANSACTION_API_VERSION = "v2";
+  process.env.BML_LIVE_API_KEY = "offline-fake-bml-secret";
+  process.env.BML_LIVE_APPLICATION_ID = OFFLINE_APP_ID;
+  try {
+    let called = 0;
+    global.fetch = async (url, options) => {
+      called += 1;
+      assert.equal(url, "https://api.merchants.bankofmaldives.com.mv/public/v2/transactions");
+      assert.equal(options.method, "POST");
+      assert.equal(options.headers.Authorization, "offline-fake-bml-secret");
+      const data = JSON.parse(options.body);
+      assert.deepEqual(data, {
+        amount: 100,
+        currency: "USD",
+        localId: "TRP-LIVE-v2-offline",
+        customerReference: "TRP-TEST-V2",
+        redirectUrl: "https://www.tripelor.com/pay/test",
+      });
+      assert.equal("signature" in data, false);
+      assert.equal("signMethod" in data, false);
+      assert.equal("deviceId" in data, false);
+      assert.equal(JSON.stringify(data).includes(process.env.BML_LIVE_API_KEY), false);
+      return Response.json({
+        id: "bank_v2_txn_12345",
+        url: "https://checkout.merchants.bankofmaldives.com.mv/checkout/test",
+      });
+    };
+    const result = await bml.bankCreate({
+      approved_amount_minor: 100,
+      currency: "USD",
+      local_id: "TRP-LIVE-v2-offline",
+      booking_reference: "TRP-TEST-V2",
+    }, "https://www.tripelor.com/pay/test");
+    assert.equal(result.id, "bank_v2_txn_12345");
+    assert.equal(called, 1);
+  } finally {
+    global.fetch = fetchBefore;
+    if (versionBefore === undefined) delete process.env.BML_TRANSACTION_API_VERSION;
+    else process.env.BML_TRANSACTION_API_VERSION = versionBefore;
+    if (keyBefore === undefined) delete process.env.BML_LIVE_API_KEY;
+    else process.env.BML_LIVE_API_KEY = keyBefore;
+    if (appBefore === undefined) delete process.env.BML_LIVE_APPLICATION_ID;
+    else process.env.BML_LIVE_APPLICATION_ID = appBefore;
+  }
+});
