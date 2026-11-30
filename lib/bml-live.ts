@@ -68,7 +68,7 @@ export async function bankCreate(intent: PaymentIntent, redirectUrl: string) {
   // legacy request until BML confirms the merchant's precise live contract.
   // Offline tests exercise both formats with a mocked fetch (never charge cards).
   const useV2 = process.env.BML_TRANSACTION_API_VERSION === "v2";
-  const payload = useV2
+  const requestPayload = useV2
     ? {
         amount: intent.approved_amount_minor,
         currency: intent.currency,
@@ -89,7 +89,7 @@ export async function bankCreate(intent: PaymentIntent, redirectUrl: string) {
   const transactionEndpoint = useV2 ? `${BML_LIVE_ORIGIN}/public/v2/transactions` : BML_API;
   const response = await fetch(transactionEndpoint, {
     method: "POST", headers: { Authorization: apiKey, Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(requestPayload),
     cache: "no-store", signal: AbortSignal.timeout(15000),
   });
   const payload: any = await response.json().catch(() => null);
