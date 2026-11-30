@@ -48,7 +48,10 @@ export async function POST(request: Request) {
       `bml_live_payment_intents?select=*&local_id=eq.${encodeURIComponent(localId)}&limit=1`
     );
     const intent = intents?.[0];
-    if (!intent || !matchesVerifiedTransaction(intent, bank, transactionId)) {
+    // Initial USD rollout supports reservations only. Do not record a paid
+    // cart booking without a reviewed booking-status reconciliation workflow.
+    if (!intent?.reservation_id || intent.cart_booking_id ||
+        !matchesVerifiedTransaction(intent, bank, transactionId)) {
       return safeJson({ error: "Payment record does not match verified bank transaction." }, 409);
     }
     const state = String(bank.state || "").toUpperCase();
