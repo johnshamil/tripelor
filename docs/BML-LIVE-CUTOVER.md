@@ -79,3 +79,16 @@ Remaining launch blockers: BML's confirmation that the screenshot-exposed origin
 - Offline unit tests run with **fake** keys and a mocked BML HTTP response. They do not contact live BML, charge cards, or reveal credentials.
 
 **Production release remains BLOCKED** while old-key revocation, live webhook registration, real provider response compatibility, refund handling and reconciliation tests are outstanding.
+
+## 8. Pre-release verification — 30 November 2026
+
+- GitHub Actions CI for commit `3bb1960440cb0e9318b979288fc4c9bd256502c2` passed offline BML integrity tests and Next.js build; corresponding Vercel Preview is READY. This is **not** proof of production API compatibility.
+- Verified Tripelor Staging: zero payment intents, zero verified payment events; RLS enabled on both payment tables; `anon` and `authenticated` have no execute privilege for `bml_record_verified_payment`; `service_role` does.
+- Production has existing `reservations` and `cart_booking_requests` tables but **does not have the new BML payment ledger tables**. No production migration applied.
+- Initial release is explicitly **USD reservations only**. The draft approval, checkout and callback handlers reject unsupported cart bookings until paid-state reconciliation is implemented for them.
+- Bank lookup must return a `deviceId` exactly matching the configured USD application ID, or verified payment is rejected; confirm this exact field in a real BML GET transaction response **before launch**.
+- BML documentation compatibility remains unresolved: legacy published Connect API examples use `/public/transactions` with `signature`/`signMethod` and `deviceId`, while some newer third-party v2 integrations use `/public/v2/transactions` without request signature. **Obtain current merchant-specific production API contract from BML before any real transaction test.** Never guess endpoints, amounts, callback schema, or merchant identity fields.
+- Bank production portal currently shows no registered webhook endpoint. Do not register `https://www.tripelor.com/api/bml/live/webhook` until the handler and ledger are deployed and reviewed.
+- Keep `BML_LIVE_PAYMENTS_ENABLED=false`. BML live API credential GET `/public/me` returned HTTP 200 in an admin-only read-only diagnostic; this does not test transaction creation, callback reconciliation, refunds or settlement.
+
+**Next release gate:** BML confirms transaction creation/lookup payload and webhook event format; review and run the migration on production under an approved deployment window; deploy reviewed handler; register exact endpoint once; perform one explicitly authorized low-value USD test and reconcile transaction, receipt, refund and settlement before enabling checkout.
