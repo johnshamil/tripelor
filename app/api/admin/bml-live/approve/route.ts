@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     if (bodyText.length > 2000) return safeJson({ error: "Request too large." }, 413);
     const input = JSON.parse(bodyText);
     if (!paymentId.test(input?.bookingId || "") || !paymentId.test(input?.idempotencyKey || "") ||
-      !["reservation", "cart"].includes(input?.bookingType) ||
+      input?.bookingType !== "reservation" ||
       !Number.isSafeInteger(input?.finalAmountMinor) || input.finalAmountMinor < 1 ||
       input.finalAmountMinor > MINOR_AMOUNT_LIMIT ||
       input?.approveFinalPrice !== true) {
@@ -37,21 +37,20 @@ export async function POST(request: Request) {
       }
       return safeJson({ intentId: original.id, paymentUrl: `/pay/${original.id}`, existing: true });
     }
-    const table = input.bookingType === "reservation" ? "reservations" : "cart_booking_requests";
+    const table = "reservations";
     const rows = await db(`${table}?select=*&id=eq.${encodeURIComponent(input.bookingId)}&limit=1`);
     const booking = rows?.[0];
     if (!booking || booking.status !== "confirmed" ||
         !booking.booking_reference || !booking.guest_email) {
       return safeJson({ error: "Booking is missing or not confirmed. Review booking before requesting payment." }, 409);
     }
-    if (input.bookingType === "reservation" &&
-      (booking.currency !== "USD" || booking.payment_status === "paid")) {
+    if (booking.currency !== "USD" || booking.payment_status === "paid") {
       return safeJson({ error: "Only unpaid USD reservations can be charged through this application." }, 409);
     }
     // During the initial rollout there can be only one payment request per
     // booking, even after a failed/cancelled bank state. Do not make a second
     // attempt until the bank has reconciled the first transaction.
-    const bookingKey = input.bookingType === "reservation" ? "reservation_id" : "cart_booking_id";
+    const bookingKey = "reservation_id";
     const byBooking = await db(
       `bml_live_payment_intents?select=*&${bookingKey}=eq.${encodeURIComponent(input.bookingId)}&limit=1`
     );
@@ -63,8 +62,8 @@ export async function POST(request: Request) {
       return safeJson({ intentId: original.id, paymentUrl: `/pay/${original.id}`, existing: true });
     }
     const payload = {
-      reservation_id: input.bookingType === "reservation" ? input.bookingId : null,
-      cart_booking_id: input.bookingType === "cart" ? input.bookingId : null,
+      reservation_id: input.bookingId,
+      cart_booking_id: null,
       booking_reference: booking.booking_reference,
       customer_email: booking.guest_email.toLowerCase(),
       currency: "USD",
