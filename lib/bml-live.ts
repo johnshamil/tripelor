@@ -16,6 +16,19 @@ export type PaymentIntent = {
 };
 
 export function enabled() { return process.env.BML_LIVE_PAYMENTS_ENABLED === "true"; }
+
+/** Exactly one internal USD 1.00 payment test. This does not enable checkout for real guests. */
+export function testCheckoutAllowed(intent: PaymentIntent) {
+  return process.env.BML_LIVE_TEST_CHECKOUT_ENABLED === "true" &&
+    process.env.BML_LIVE_PAYMENTS_ENABLED !== "true" &&
+    intent.id === process.env.BML_LIVE_TEST_INTENT_ID &&
+    intent.booking_reference === "TRP-BML-USD1-TEST-20261130" &&
+    intent.approved_amount_minor === 100 &&
+    intent.currency === "USD" &&
+    intent.customer_email.toLowerCase() === "johnshamil87@gmail.com" &&
+    Boolean(intent.reservation_id) &&
+    !intent.cart_booking_id;
+}
 export function requireBankConfig() {
   const apiKey = process.env.BML_LIVE_API_KEY;
   const appId = process.env.BML_LIVE_APPLICATION_ID;
@@ -67,7 +80,8 @@ export async function bankCreate(intent: PaymentIntent, redirectUrl: string) {
   // Preview-only comparison: opt into v2 explicitly. Production defaults to the
   // legacy request until BML confirms the merchant's precise live contract.
   // Offline tests exercise both formats with a mocked fetch (never charge cards).
-  const useV2 = process.env.BML_TRANSACTION_API_VERSION === "v2";
+  const useV2 = process.env.BML_TRANSACTION_API_VERSION === "v2" ||
+    (testCheckoutAllowed(intent) && process.env.BML_LIVE_TEST_API_VERSION === "v2");
   const requestPayload = useV2
     ? {
         amount: intent.approved_amount_minor,
