@@ -55,6 +55,12 @@ export async function POST(request: Request) {
       return safeJson({ error: "Payment record does not match verified bank transaction." }, 409);
     }
     const state = String(bank.state || "").toUpperCase();
+    // The QR/payment-page creation state is not a completed payment.
+    // It has no booking-ledger transition; accept it only after the BML lookup
+    // has passed all authentication, application, amount and ownership checks.
+    if (state === "QR_CODE_GENERATED") {
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
     if (!acceptedStates.has(state)) {
       return safeJson({ error: "Unknown BML transaction status." }, 503);
     }
