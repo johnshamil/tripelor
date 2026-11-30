@@ -51,6 +51,9 @@ export async function POST(request: Request) {
     const result = await authorizedIntent(input.intentId);
     if (!result.intent) return safeJson({ error: "Please sign in as the booking guest." }, result.status);
     const intent = result.intent;
+    if (!intent.reservation_id || intent.cart_booking_id) {
+      return safeJson({ error: "This payment request type is not yet supported." }, 409);
+    }
     if (intent.status !== "awaiting_payment" || intent.provider_transaction_id) {
       return safeJson({ error: "This checkout has already been started or completed. Contact Tripelor before retrying." }, 409);
     }
