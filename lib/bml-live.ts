@@ -22,7 +22,7 @@ export function testCheckoutAllowed(intent: PaymentIntent) {
   return process.env.BML_LIVE_TEST_CHECKOUT_ENABLED === "true" &&
     process.env.BML_LIVE_PAYMENTS_ENABLED !== "true" &&
     intent.id === process.env.BML_LIVE_TEST_INTENT_ID &&
-    intent.booking_reference === "TRP-BML-USD1-TEST-20261130" &&
+    intent.booking_reference === "TRP-BML-USD1-TEST-20261201" &&
     intent.approved_amount_minor === 100 &&
     intent.currency === "USD" &&
     intent.customer_email.toLowerCase() === "johnshamil87@gmail.com" &&
