@@ -115,6 +115,10 @@ export function matchesVerifiedTransaction(intent: PaymentIntent, bank: any, id:
         Boolean(intent.customer_terms_accepted_at))
     ) &&
     (!bank?.id || String(bank.id) === id) &&
+    // Fail closed unless the live BML lookup identifies the exact application.
+    // Confirm this response field with BML during the controlled provider test.
+    typeof bank?.deviceId === "string" &&
+    bank.deviceId === process.env.BML_LIVE_APPLICATION_ID &&
     bank?.localId === intent.local_id &&
     bank?.currency === intent.currency &&
     Number(bank?.amount) === intent.approved_amount_minor
