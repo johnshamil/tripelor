@@ -12,6 +12,8 @@ const js = ts.transpileModule(source, {
 }).outputText;
 new Function("require", "module", "exports", js)(require, testModule, testModule.exports);
 const bml = testModule.exports;
+const OFFLINE_APP_ID = "11111111-1111-4111-8111-111111111111";
+process.env.BML_LIVE_APPLICATION_ID = OFFLINE_APP_ID;
 
 test("live checkout stays disabled without an explicit production switch", () => {
   const original = process.env.BML_LIVE_PAYMENTS_ENABLED;
@@ -73,9 +75,11 @@ test("BML verification must match exact stored transaction, localId, currency an
     currency: "USD",
     approved_amount_minor: 2999,
   };
-  const bank = { id: "tx_valid_001", localId: "TRP-LIVE-example", currency: "USD", amount: 2999 };
+  const bank = { id: "tx_valid_001", deviceId: OFFLINE_APP_ID, localId: "TRP-LIVE-example", currency: "USD", amount: 2999 };
   assert.equal(bml.matchesVerifiedTransaction(intent, bank, "tx_valid_001"), true);
   assert.equal(bml.matchesVerifiedTransaction(intent, { ...bank, amount: 2998 }, "tx_valid_001"), false);
+  assert.equal(bml.matchesVerifiedTransaction(intent, { ...bank, deviceId: "another-application" }, "tx_valid_001"), false);
+  assert.equal(bml.matchesVerifiedTransaction(intent, { ...bank, deviceId: undefined }, "tx_valid_001"), false);
   assert.equal(bml.matchesVerifiedTransaction(intent, { ...bank, currency: "MVR" }, "tx_valid_001"), false);
   assert.equal(bml.matchesVerifiedTransaction(intent, { ...bank, localId: "TRP-LIVE-other" }, "tx_valid_001"), false);
   assert.equal(bml.matchesVerifiedTransaction(intent, { ...bank, id: "tx_other_001" }, "tx_valid_001"), false);
@@ -92,7 +96,7 @@ test("BML signed request does not require card credentials in browser", () => {
 
 
 test("early confirmed webhook matches only an initiated, consented bank transaction", () => {
-  const bank = { id: "txn_confirmed_001", localId: "TRP-LIVE-early", amount: 500, currency: "USD" };
+  const bank = { id: "txn_confirmed_001", deviceId: OFFLINE_APP_ID, localId: "TRP-LIVE-early", amount: 500, currency: "USD" };
   const base = {
     local_id: bank.localId,
     approved_amount_minor: 500,
