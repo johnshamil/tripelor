@@ -1,5 +1,5 @@
 import { currentUser } from "@/lib/auth-server";
-import { bankCreate, db, enabled, findIntent, LIVE_TERMS_VERSION, paymentId, safeJson } from "@/lib/bml-live";
+import { bankCreate, db, enabled, findIntent, LIVE_TERMS_VERSION, paymentId, safeJson, testCheckoutAllowed } from "@/lib/bml-live";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,15 +28,14 @@ export async function GET(request: Request) {
       amountMinor: intent.approved_amount_minor,
       status: intent.status,
       termsVersion: LIVE_TERMS_VERSION,
-      checkoutEnabled: enabled(),
+      checkoutEnabled: enabled() || testCheckoutAllowed(intent),
     });
   } catch { return safeJson({ error: "Unable to load payment request." }, 503); }
 }
 
 export async function POST(request: Request) {
   try {
-    // Fail closed: saving API keys never enables live charges.
-    if (!enabled()) return safeJson({ error: "Secure card checkout is not yet available." }, 503);
+    // No global activation: enforce the one-USD-test exception after guest authorization.
     if (request.headers.get("origin") !== new URL(request.url).origin ||
         !request.headers.get("content-type")?.includes("application/json")) {
       return safeJson({ error: "Invalid checkout request." }, 403);
@@ -51,6 +50,9 @@ export async function POST(request: Request) {
     const result = await authorizedIntent(input.intentId);
     if (!result.intent) return safeJson({ error: "Please sign in as the booking guest." }, result.status);
     const intent = result.intent;
+    if (!enabled() && !testCheckoutAllowed(intent)) {
+      return safeJson({ error: "Secure card checkout is not yet available." }, 503);
+    }
     if (!intent.reservation_id || intent.cart_booking_id) {
       return safeJson({ error: "This payment request type is not yet supported." }, 409);
     }
