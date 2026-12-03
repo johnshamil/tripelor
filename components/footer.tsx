@@ -6,6 +6,7 @@ import TripelorWordmark from "@/components/tripelor-wordmark";
 import { useSiteLanguage } from "@/components/use-site-language";
 import { translations } from "@/lib/professional-translations";
 import { coastalCopy } from "@/lib/coastal-copy";
+import { openYandexSettings } from "@/lib/yandex-metrica";
 
 export default function Footer() {
   const locale = useSiteLanguage();
@@ -33,7 +34,7 @@ export default function Footer() {
         <Link href="/fr" hrefLang="fr">Français</Link>
         <Link href="/es" hrefLang="es">Español</Link>
       </div>
-      <div className="brand-footer-legal"><p>© {new Date().getFullYear()} Tripelor. {copy.rights}</p><p>{brand.tagline}</p></div>
+      <div className="brand-footer-legal"><p>© {new Date().getFullYear()} Tripelor. {copy.rights}</p><button type="button" onClick={openYandexSettings} className="min-h-11 text-sm underline underline-offset-4">{locale === "ru" ? "Настройки аналитики Яндекса" : "Yandex analytics settings"}</button><p>{brand.tagline}</p></div>
     </div>
   </footer>;
 }
