@@ -9,6 +9,7 @@ import WhatsAppFloat from "@/components/whatsapp-float";
 import SmoothExperience from "@/components/smooth-experience";
 import AnalyticsTracker from "@/components/analytics-tracker";
 import SignupExitPrompt from "@/components/signup-exit-prompt";
+import YandexAnalyticsChoice from "@/components/yandex-analytics-choice";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://tripelor.com"),
@@ -119,6 +120,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <WhatsAppFloat />
         <AnalyticsTracker />
         <SignupExitPrompt />
+        <YandexAnalyticsChoice />
         </CartProvider>
       </body>
     </html>

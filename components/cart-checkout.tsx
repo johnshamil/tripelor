@@ -9,6 +9,7 @@ import TripDayPlanner from "@/components/trip-day-planner";
 import { findCartProduct, quoteCart } from "@/lib/trip-cart";
 import { useSiteLanguage } from "@/components/use-site-language";
 import { MVR_PER_USD, type QuoteCurrency } from "@/lib/quote-currency";
+import { reportAcceptedEnquiry } from "@/lib/yandex-metrica";
 
 const field = "mt-2 min-h-12 w-full rounded-xl border border-white/20 bg-[#041117] px-4 py-3 text-white focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold [color-scheme:dark]";
 const usd = (value: number) => `USD ${value.toLocaleString("en-US")}`;
@@ -140,6 +141,7 @@ export default function CartCheckout() {
       const data = await response.json();
       if (response.status === 401) { setUser(null); throw new Error("Please sign in again. Your trip plan is still here."); }
       if (!response.ok) throw new Error(data.error || "We could not save your booking request. Please try again.");
+      void reportAcceptedEnquiry({ kind: "cart", ok: response.ok, result: data });
       setReceipt({ bookingReference: data.bookingReference, total: data.total });
       complete(submitted);
       attempt.current = null;

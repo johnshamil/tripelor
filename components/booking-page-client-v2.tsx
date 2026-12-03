@@ -25,6 +25,7 @@ import type { PublicProperty } from "@/lib/property-model";
 import { translations, type ProfessionalLocale } from "@/lib/professional-translations";
 import { DEFAULT_SPEEDBOAT_SEAT_PRICE_USD } from "@/lib/transfer-pricing";
 import { cleanStaySearch } from "@/lib/stay-search";
+import { reportAcceptedEnquiry } from "@/lib/yandex-metrica";
 
 const PACKAGE_HOTEL = "Uhoo's Lavish Oasis";
 
@@ -406,6 +407,8 @@ export default function BookingPageClientV2({ locale = "en" }: { locale?: Profes
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result?.error || copy.unableRequest);
+
+      await reportAcceptedEnquiry({ kind: "booking", ok: response.ok, result });
 
       const title = packageName || `${propertyName} · ${roomLabel}`;
       window.location.href = `/booking/confirmation?name=${encodeURIComponent(fullName.trim())}&title=${encodeURIComponent(
