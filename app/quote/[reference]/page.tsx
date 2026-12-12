@@ -308,11 +308,12 @@ export default function QuotePage({
 
   return (
     <main className="quote-page bg-[#eee8dc] py-8 text-[#111c20] md:py-14">
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @media print {
           @page { size: A4; margin: 10mm; }
           body.quote-print-mode > header,
           body.quote-print-mode > footer,
+          body.quote-print-mode [data-mobile-float],
           body.quote-print-mode .no-print { display: none !important; }
           body.quote-print-mode { background: white !important; }
           body.quote-print-mode .quote-page { padding: 0 !important; background: white !important; }
@@ -324,7 +325,7 @@ export default function QuotePage({
           body.quote-print-mode .quote-page .quote-sheet > div { padding-top: 16px !important; padding-bottom: 16px !important; }
           body.quote-print-mode .quote-page h1 { font-size: 36px !important; }
         }
-      `}</style>
+      ` }} />
 
       <div className="container max-w-5xl">
         <div className="quote-sheet overflow-hidden border border-[#d5c9b7] bg-white shadow-[0_30px_90px_rgba(28,31,30,.12)]">
@@ -449,6 +450,9 @@ export default function QuotePage({
                 {QUOTATION_BANK_ACCOUNTS.map(account => (
                   <dl key={account.bank} className="min-w-0 border border-[#e1d8c9] bg-white p-4">
                     <div><dt className="text-xs text-[#687377]">{copy.bankName}</dt><dd className="mt-1 font-semibold">{account.bank}</dd></div>
+                    {account.accountName && (
+                      <div className="mt-3"><dt className="text-xs text-[#687377]">{copy.beneficiary}</dt><dd className="mt-1 break-words font-semibold">{account.accountName}</dd></div>
+                    )}
                     <div className="mt-3"><dt className="text-xs text-[#687377]">{copy.accountNumber}</dt><dd className="mt-1 break-all font-semibold tracking-wide">{account.accountNumber}</dd></div>
                   </dl>
                 ))}

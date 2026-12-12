@@ -1,5 +1,6 @@
 "use client";
 
+import QuotationJpgButton from "@/components/quotation-jpg-button";
 import { useState } from "react";
 import { ArrowRight, Copy, Download, Mail, MessageCircle, Share2, SlidersHorizontal } from "lucide-react";
 import { CART_STORAGE_KEY, type CartLine } from "@/lib/trip-cart";
@@ -147,7 +148,7 @@ export default function TripQuoteActions({
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-6">
         <button type="button" onClick={shareTrip} className="min-h-11 rounded-xl border border-white/10 px-3 text-xs text-white/75 hover:border-gold/30">
           <Share2 className="mx-auto mb-1 h-4 w-4 text-gold" /> {copy.share}
         </button>
@@ -160,7 +161,8 @@ export default function TripQuoteActions({
         <button type="button" onClick={email} className="min-h-11 rounded-xl border border-white/10 px-3 text-xs text-white/75 hover:border-gold/30">
           <Mail className="mx-auto mb-1 h-4 w-4 text-gold" /> {copy.email}
         </button>
-        <button type="button" onClick={printPdf} className="col-span-2 min-h-11 rounded-xl border border-white/10 px-3 text-xs text-white/75 hover:border-gold/30 sm:col-span-1">
+        <QuotationJpgButton reference={reference} locale={locale} compact />
+        <button type="button" onClick={printPdf} className="min-h-11 rounded-xl border border-white/10 px-3 text-xs text-white/75 hover:border-gold/30 sm:col-span-1">
           <Download className="mx-auto mb-1 h-4 w-4 text-gold" /> {copy.pdf}
         </button>
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
+import QuotationJpgButton from "@/components/quotation-jpg-button";
 import { Copy, Mail, MessageCircle, Printer, Share2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function ManualQuotationActions({
   reference,
@@ -17,6 +18,8 @@ export default function ManualQuotationActions({
   customerEmail?: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const [quoteUrl, setQuoteUrl] = useState("");
+  useEffect(() => { setQuoteUrl(window.location.href); }, [reference]);
 
   async function share() {
     const url = window.location.href;
@@ -47,11 +50,15 @@ export default function ManualQuotationActions({
   }
 
   const message = encodeURIComponent(
-    `Hello, please find your Tripelor quotation ${reference} for ${currency} ${total.toFixed(2)}: ${typeof window !== "undefined" ? window.location.href : ""}`,
+    `Hello, please find your Tripelor quotation ${reference} for ${currency} ${total.toFixed(2)}: ${quoteUrl}`,
   );
 
   return (
-    <div className="no-print mt-6 grid gap-2 sm:grid-cols-2">
+    <div className="no-print grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <QuotationJpgButton reference={reference} />
+      <button type="button" onClick={print} className="btn-outline justify-center">
+        <Printer className="h-4 w-4" /> Save / Print PDF
+      </button>
       <button type="button" onClick={share} className="btn-gold justify-center">
         <Share2 className="h-4 w-4" /> Share Quote
       </button>
@@ -62,13 +69,10 @@ export default function ManualQuotationActions({
         href={`https://wa.me/?text=${message}`}
         target="_blank"
         rel="noreferrer"
-        className="btn-outline justify-center"
+        className="btn-outline justify-center sm:col-span-2"
       >
         <MessageCircle className="h-4 w-4" /> WhatsApp
       </a>
-      <button type="button" onClick={print} className="btn-outline justify-center">
-        <Printer className="h-4 w-4" /> Save / Print PDF
-      </button>
       {customerEmail && (
         <a
           href={`mailto:${encodeURIComponent(customerEmail)}?subject=${encodeURIComponent(`Tripelor Quotation ${reference}`)}&body=${message}`}
