@@ -124,6 +124,35 @@ export default async function ManualQuotationPage({ params }: { params: { token:
           size: A4 portrait;
           margin: 8mm;
         }
+        @media screen and (max-width: 639px) {
+          .quote-items, .quote-items tbody { display: block; }
+          .quote-items thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+          }
+          .quote-items tbody tr {
+            display: grid;
+            grid-template-columns: auto 1fr 1fr;
+            overflow-wrap: anywhere;
+          }
+          .quote-items td:first-child {
+            grid-column: 1 / -1;
+            padding-bottom: 8px;
+          }
+          .quote-items .quote-small { font-size: 12px; color: #58656c; }
+          .quote-items td[data-label] { background: #f7f2e9; padding: 8px; }
+          .quote-items td[data-label]::before {
+            content: attr(data-label);
+            display: block;
+            margin-bottom: 2px;
+            font-size: 10px;
+            font-weight: 600;
+            color: #58656c;
+          }
+        }
         @media print {
           html, body {
             background: white !important;
@@ -405,9 +434,9 @@ export default async function ManualQuotationPage({ params }: { params: { token:
                       <p className="mt-1 font-semibold text-[#26353b]">{item.label}</p>
                       {item.details && <p className="quote-small mt-1 text-[10px] leading-4 text-[#7a8589]">{item.details}</p>}
                     </td>
-                    <td className="px-3 py-3 text-center text-[#58656c]">{item.quantity}</td>
-                    <td className="px-3 py-3 text-right text-[#58656c]">{money(item.unitPrice, currency)}</td>
-                    <td className="px-3 py-3 text-right font-semibold text-[#8d7037]">{money(item.lineTotal, currency)}</td>
+                    <td data-label={item.category === "stay" ? "Rooms" : "Qty"} className="px-3 py-3 text-center text-[#58656c]">{item.quantity}</td>
+                    <td data-label={item.category === "stay" ? "Stay per room" : "Unit"} className="px-3 py-3 text-right text-[#58656c]">{money(item.unitPrice, currency)}</td>
+                    <td data-label="Total" className="px-3 py-3 text-right font-semibold text-[#8d7037]">{money(item.lineTotal, currency)}</td>
                   </tr>
                 ))}
               </tbody>
