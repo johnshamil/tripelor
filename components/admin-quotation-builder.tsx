@@ -21,6 +21,8 @@ import { useEffect, useMemo, useState } from "react";
 import { propertyRateForDate, type PublicProperty } from "@/lib/property-model";
 import { DEFAULT_SPEEDBOAT_SEAT_PRICE_USD } from "@/lib/transfer-pricing";
 import { MVR_PER_USD, quoteAmount, type QuoteCurrency } from "@/lib/quote-currency";
+import { bookingMoney as money, stayNights } from "@/lib/manual-booking";
+import { quotationStay, type RoomPrice } from "@/lib/quotation-stay";
 import { QUOTATION_BANK_ACCOUNTS } from "@/lib/quotation-bank-details";
 
 type ExtraItem = {
@@ -60,22 +62,8 @@ type SavedQuotation = {
 const field =
   "mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-gold/60";
 
-function money(value: number, currency: QuoteCurrency) {
-  return `${currency} ${Number(value || 0).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
 function roundMoney(value: number) {
   return Math.round(value * 100) / 100;
-}
-
-function nightsBetween(checkIn: string, checkOut: string) {
-  if (!checkIn || !checkOut || checkOut <= checkIn) return 0;
-  return Math.round(
-    (Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000,
-  );
 }
 
 function stayDates(checkIn: string, checkOut: string) {
@@ -111,7 +99,7 @@ export default function AdminQuotationBuilder() {
   const [propertyName, setPropertyName] = useState("");
   const [roomName, setRoomName] = useState("");
   const [mealPlan, setMealPlan] = useState("");
-  const [accommodationPerRoom, setAccommodationPerRoom] = useState(0);
+  const [roomPrice, setRoomPrice] = useState<RoomPrice>({ basis: "nightly", amount: 0 });
   const [transferSeats, setTransferSeats] = useState(0);
   const [transferUnitPrice, setTransferUnitPrice] = useState(DEFAULT_SPEEDBOAT_SEAT_PRICE_USD);
   const [extras, setExtras] = useState<ExtraItem[]>([]);
@@ -176,7 +164,7 @@ export default function AdminQuotationBuilder() {
     );
   }, [property, roomName]);
 
-  const nights = nightsBetween(checkIn, checkOut);
+  const nights = stayNights(checkIn, checkOut);
 
   const suggestedStayPerRoom = useMemo(() => {
     if (!property || !roomName || !mealPlan || nights <= 0) return 0;
@@ -205,19 +193,22 @@ export default function AdminQuotationBuilder() {
     if (!mealOptions.includes(mealPlan)) setMealPlan(mealOptions[0] || "");
   }, [mealOptions, mealPlan]);
 
-  const accommodationTotal = roundMoney(accommodationPerRoom * rooms);
+  const stay = quotationStay(roomPrice, suggestedStayPerRoom, nights, rooms, currency);
+  const nightly = roomPrice.basis === "nightly";
   const transferTotal = roundMoney(transferSeats * transferUnitPrice);
   const extraTotal = extras.reduce(
     (sum, item) => sum + Math.max(0, Number(item.quantity) || 0) * Math.max(0, Number(item.unitPrice) || 0),
     0,
   );
-  const subtotal = Math.round((accommodationTotal + transferTotal + extraTotal) * 100) / 100;
+  const subtotal = Math.round((stay.lineTotal + transferTotal + extraTotal) * 100) / 100;
   const finalTotal = Math.max(0, Math.round((subtotal - discountAmount + feesAmount) * 100) / 100);
 
   function changeCurrency(next: QuoteCurrency) {
     if (next === currency) return;
     const factor = next === "MVR" ? MVR_PER_USD : 1 / MVR_PER_USD;
-    setAccommodationPerRoom(value => roundMoney(value * factor));
+    setRoomPrice(price => price.basis === "published"
+      ? price
+      : { ...price, amount: roundMoney(price.amount * factor) });
     setTransferUnitPrice(value => roundMoney(value * factor));
     setExtras(current => current.map(item => ({ ...item, unitPrice: roundMoney(item.unitPrice * factor) })));
     setDiscountAmount(value => roundMoney(value * factor));
@@ -237,7 +228,7 @@ export default function AdminQuotationBuilder() {
     const firstRoom = selected?.rooms[0];
     setRoomName(firstRoom?.name || "");
     setMealPlan(firstRoom?.mealPlan || "");
-    setAccommodationPerRoom(0);
+    setRoomPrice({ basis: "nightly", amount: 0 });
   }
 
   function addExtra(category: ExtraItem["category"]) {
@@ -272,20 +263,20 @@ export default function AdminQuotationBuilder() {
       unitPrice: number;
     }> = [];
 
-    if (accommodationTotal > 0) {
+    if (stay.lineTotal > 0) {
       const stayDetails = [
-        nights ? `${nights} night${nights === 1 ? "" : "s"}` : "",
         roomName,
         mealPlan,
-        "per room",
+        !nightly && nights ? stay.nightLabel : "",
+        stay.breakdown,
       ].filter(Boolean).join(" · ");
       items.push({
         id: "stay",
         category: "stay",
         label: propertyName || "Accommodation",
         details: stayDetails,
-        quantity: rooms,
-        unitPrice: accommodationPerRoom,
+        quantity: stay.quantity,
+        unitPrice: stay.unitPrice,
       });
     }
 
@@ -315,7 +306,7 @@ export default function AdminQuotationBuilder() {
   }
 
   async function generate() {
-    if (saving) return;
+    if (saving || stay.error) return;
     setStatus("");
     const items = quotationItems();
     if (!customerName.trim()) {
@@ -409,7 +400,7 @@ export default function AdminQuotationBuilder() {
     setPropertyName("");
     setRoomName("");
     setMealPlan("");
-    setAccommodationPerRoom(0);
+    setRoomPrice({ basis: "nightly", amount: 0 });
     setTransferSeats(0);
     setTransferUnitPrice(DEFAULT_SPEEDBOAT_SEAT_PRICE_USD);
     setExtras([]);
@@ -537,7 +528,7 @@ export default function AdminQuotationBuilder() {
               <div className="grid grid-cols-3 gap-2">
                 <NumberField label="Adults" value={adults} min={1} max={20} onChange={setAdults} />
                 <NumberField label="Children" value={children} min={0} max={20} onChange={setChildren} />
-                <NumberField label="Rooms" value={rooms} min={1} max={20} onChange={changeRooms} />
+                <NumberField label="Rooms" value={rooms} min={1} max={20} onChange={value => changeRooms(Math.round(value))} />
               </div>
             </div>
           </Panel>
@@ -564,21 +555,51 @@ export default function AdminQuotationBuilder() {
               </Label>
             </div>
 
-            <div className="mt-5 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
-              <Label title={`Selling price per room for the stay · ${currency}`}>
-                <input type="number" min={0} step="0.01" value={accommodationPerRoom} onChange={event => setAccommodationPerRoom(Math.max(0, Number(event.target.value) || 0))} className={field} />
+            <div className="mt-5 grid gap-4 md:grid-cols-[10rem_1fr_auto] md:items-end">
+              <Label title="Price basis">
+                <select
+                  value={nightly ? "nightly" : "stay"}
+                  onChange={event => setRoomPrice({ basis: event.target.value === "nightly" ? "nightly" : "stay", amount: 0 })}
+                  className={field}
+                >
+                  <option value="nightly">Per night</option>
+                  <option value="stay">Whole stay</option>
+                </select>
+              </Label>
+              <Label title={`Price per room ${nightly ? "per night" : "for the whole stay"} · ${currency}`}>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  value={stay.amount || ""}
+                  placeholder="0.00"
+                  onChange={event => setRoomPrice({
+                    basis: nightly ? "nightly" : "stay",
+                    amount: Math.max(0, Number(event.target.value) || 0),
+                  })}
+                  className={field}
+                />
               </Label>
               <button
                 type="button"
-                onClick={() => setAccommodationPerRoom(suggestedStayPerRoom)}
+                onClick={() => setRoomPrice({ basis: "published" })}
                 disabled={!suggestedStayPerRoom}
+                aria-pressed={roomPrice.basis === "published"}
                 className="btn-outline min-h-12 px-4 text-xs disabled:opacity-40"
               >
-                Use Published Rate · {money(suggestedStayPerRoom, currency)} / room
+                <span>
+                  {roomPrice.basis === "published" ? "Using published total" : "Use published total"}
+                  {suggestedStayPerRoom > 0 && (
+                    <span className="block text-xs font-normal">{money(suggestedStayPerRoom, currency)} per room</span>
+                  )}
+                </span>
               </button>
             </div>
-            <p className="mt-3 text-xs text-gray-500">
-              {nights > 0 ? `${nights} night${nights === 1 ? "" : "s"} · ${rooms} room${rooms === 1 ? "" : "s"} × ${money(accommodationPerRoom, currency)} = ${money(accommodationTotal, currency)}` : "Choose dates to calculate the published price per room."}
+            <p className="mt-3 text-sm text-gray-400" aria-live="polite">
+              {stay.error || (stay.lineTotal > 0
+                ? <>{stay.breakdown} <strong className="inline-block">= {money(stay.lineTotal, currency)}</strong></>
+                : nightly ? "Enter the price for one room for one night." : "Enter the price for one room for the entire stay.")}
             </p>
           </Panel>
 
@@ -676,21 +697,30 @@ export default function AdminQuotationBuilder() {
             {propertyName && <Summary label="Property" value={propertyName} />}
             {roomName && <Summary label="Room" value={roomName} />}
             {mealPlan && <Summary label="Meal" value={mealPlan} />}
-            {nights > 0 && <Summary label="Stay" value={`${nights} nights · ${rooms} room${rooms === 1 ? "" : "s"}`} />}
+            {nights > 0 && <Summary label="Stay" value={`${stay.nightLabel} · ${stay.roomLabel}`} />}
             <Summary label="Guests" value={`${adults} adult${adults === 1 ? "" : "s"} · ${children} child${children === 1 ? "" : "ren"}`} />
           </div>
 
           <div className="mt-6 space-y-3 border-y border-white/10 py-5 text-sm">
-            {accommodationTotal > 0 && <Summary label={`${rooms} room${rooms === 1 ? "" : "s"}`} value={money(accommodationTotal, currency)} />}
+            {stay.error ? (
+              <p role="alert" className="text-sm font-medium">{stay.error}</p>
+            ) : stay.lineTotal > 0 && (
+              <div>
+                <Summary label="Accommodation" value={money(stay.lineTotal, currency)} />
+                <p className="mt-1 text-xs leading-5 text-gray-400">{stay.breakdown}</p>
+              </div>
+            )}
             {transferTotal > 0 && <Summary label="Transfer" value={money(transferTotal, currency)} />}
             {extraTotal > 0 && <Summary label="Excursions / other" value={money(extraTotal, currency)} />}
-            <Summary label="Subtotal" value={money(subtotal, currency)} />
+            <Summary label="Subtotal" value={stay.error ? "—" : money(subtotal, currency)} />
             {discountAmount > 0 && <Summary label="Discount" value={`− ${money(discountAmount, currency)}`} accent />}
             {feesAmount > 0 && <Summary label="Taxes / fees" value={money(feesAmount, currency)} />}
           </div>
 
           <p className="mt-6 text-[10px] uppercase tracking-[.18em] text-gray-500">Final selling price</p>
-          <p className="font-display mt-2 text-5xl text-gold">{money(finalTotal, currency)}</p>
+          <p className="font-display mt-2 break-words text-4xl text-gold sm:text-5xl" aria-live="polite">
+            {stay.error ? "—" : money(finalTotal, currency)}
+          </p>
           {currency === "MVR" && (
             <div className="mt-3 space-y-1 text-xs leading-5 text-gray-400">
               <p>Bank details for confirmed bookings:</p>
@@ -700,7 +730,7 @@ export default function AdminQuotationBuilder() {
             </div>
           )}
 
-          <button type="button" onClick={generate} disabled={saving} className="btn-gold mt-6 w-full justify-center gap-2 disabled:opacity-50">
+          <button type="button" onClick={generate} disabled={saving || Boolean(stay.error)} className="btn-gold mt-6 w-full justify-center gap-2 disabled:opacity-50">
             <FileText className="h-4 w-4" /> {saving ? "Generating..." : "Generate Quotation"}
           </button>
 
