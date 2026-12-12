@@ -124,6 +124,12 @@ export default async function ManualQuotationPage({ params }: { params: { token:
           size: A4 portrait;
           margin: 8mm;
         }
+        .manual-quote-page .quote-sheet { overflow-wrap: anywhere; }
+        .manual-quote-page .quote-notes, .manual-quote-page .quote-total { min-width: 0; }
+        .manual-quote-page .quote-screen-actions .btn-outline {
+          color: #ffffff;
+          border-color: #84979f;
+        }
         @media screen and (max-width: 639px) {
           .quote-items, .quote-items tbody { display: block; }
           .quote-items thead {
@@ -464,6 +470,9 @@ export default async function ManualQuotationPage({ params }: { params: { token:
                     {QUOTATION_BANK_ACCOUNTS.map(account => (
                       <div key={account.bank}>
                         <p className="quote-small text-[10px] leading-4 text-[#58656c]">{account.bank}</p>
+                        {account.accountName && (
+                          <p className="quote-small text-xs leading-5 text-[#26353b]">Account name: <strong>{account.accountName}</strong></p>
+                        )}
                         <p className="quote-bank-account-number break-all font-semibold tracking-wide text-[#26353b]">Account number: {account.accountNumber}</p>
                       </div>
                     ))}

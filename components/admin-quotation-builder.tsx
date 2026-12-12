@@ -469,7 +469,7 @@ export default function AdminQuotationBuilder() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Link href={created.share_url} target="_blank" className="btn-gold min-h-[44px] px-4 text-xs">
-                Open Quote
+                Open Quote · JPG / PDF
               </Link>
               <button type="button" onClick={copyCreated} className="btn-outline min-h-[44px] gap-2 px-4 text-xs">
                 <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy Link"}
@@ -725,7 +725,11 @@ export default function AdminQuotationBuilder() {
             <div className="mt-3 space-y-1 text-xs leading-5 text-gray-400">
               <p>Bank details for confirmed bookings:</p>
               {QUOTATION_BANK_ACCOUNTS.map(account => (
-                <p key={account.bank}>{account.bank}: <span className="break-all text-gray-200">{account.accountNumber}</span></p>
+                <div key={account.bank} className="pt-2">
+                  <p className="font-semibold text-gray-200">{account.bank}</p>
+                  {account.accountName && <p>Account name: {account.accountName}</p>}
+                  <p>Account number: <span className="break-all text-gray-200">{account.accountNumber}</span></p>
+                </div>
               ))}
             </div>
           )}
