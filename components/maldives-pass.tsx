@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getCurrentMember } from "@/lib/client-current-user";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, BadgeCheck, BellRing, Clock3, Gift, LockKeyhole, Sparkles, UserPlus, WalletCards } from "lucide-react";
 
@@ -69,12 +70,12 @@ export default function MaldivesPass({ compact = false }: { compact?: boolean })
       setRemaining(Math.max(0, active.expiresAt - Date.now()));
     }, 1000);
 
-    void fetch("/api/auth/me", { cache: "no-store" })
-      .then(response => response.json().then(data => ({ ok: response.ok, data })))
-      .then(({ ok, data }) => setMember(ok && data?.user ? data.user : null))
-      .catch(() => setMember(null));
+    let activeMemberRequest = true;
+    void getCurrentMember()
+      .then(member => { if (activeMemberRequest) setMember(member); })
+      .catch(() => { if (activeMemberRequest) setMember(null); });
 
-    return () => window.clearInterval(timer);
+    return () => { activeMemberRequest = false; window.clearInterval(timer); };
   }, []);
 
   const next = useMemo(() => {

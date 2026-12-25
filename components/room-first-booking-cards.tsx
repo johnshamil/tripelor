@@ -51,11 +51,11 @@ export default function PropertyCards({ managedProperties = [], featured = false
           <h2>{featured ? brand.stayTitle : copy.title}</h2>
           <p>{featured ? brand.chosen : copy.body}</p>
         </div>
-        {featured && <Link href="/stays" className="coastal-text-link">{copy.viewAll}<ArrowRight /></Link>}
+        {featured && <Link prefetch={false} href="/stays" className="coastal-text-link">{copy.viewAll}<ArrowRight /></Link>}
       </div>
       {visible.length ? <div className="coastal-property-grid">
         {visible.map(property => <article key={property.slug} className="coastal-property-card">
-          <Link href={`/stays/${property.slug}${query ? `?${query}` : ""}`} className="block">
+          <Link prefetch={false} href={`/stays/${property.slug}${query ? `?${query}` : ""}`} className="block">
             <div className="coastal-property-image"><img src={property.image} alt={property.name} loading="lazy" decoding="async" width={600} height={480} /></div>
             <div className="coastal-property-info">
               <p className="coastal-property-location"><MapPin aria-hidden="true" />{property.location}</p>
@@ -68,13 +68,13 @@ export default function PropertyCards({ managedProperties = [], featured = false
             </div>
           </Link>
           <div className="border-t border-[#d7d9ce] px-5 py-4">
-            <Link href={`/maldives-pass?stay=${encodeURIComponent(property.slug)}&source=property-card`} className="coastal-text-link">
+            <Link prefetch={false} href={`/maldives-pass?stay=${encodeURIComponent(property.slug)}&source=property-card`} className="coastal-text-link">
               Unlock My Maldives Price <ArrowRight aria-hidden="true" />
             </Link>
           </div>
         </article>)}
-      </div> : <div className="coastal-search-summary"><p role="status">{brand.noStays}</p><Link href="/stays" className="coastal-text-link">{brand.allStays}<ArrowRight /></Link></div>}
-      <div className="coastal-property-shortlist"><p className="coastal-property-note">{copy.note}</p><Link href="/holiday-shortlist" className="coastal-text-link">{copy.shortlist}<ArrowRight /></Link></div>
+      </div> : <div className="coastal-search-summary"><p role="status">{brand.noStays}</p><Link prefetch={false} href="/stays" className="coastal-text-link">{brand.allStays}<ArrowRight /></Link></div>}
+      <div className="coastal-property-shortlist"><p className="coastal-property-note">{copy.note}</p><Link prefetch={false} href="/holiday-shortlist" className="coastal-text-link">{copy.shortlist}<ArrowRight /></Link></div>
     </div>
   </section>;
 }

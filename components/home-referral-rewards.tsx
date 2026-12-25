@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getCurrentMember } from "@/lib/client-current-user";
 import {
   ArrowRight,
   CheckCircle2,
@@ -36,23 +37,23 @@ export default function HomeReferralRewards({ locale = "en" }: { locale?: Profes
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
 
     (async () => {
       try {
-        const response = await fetch("/api/auth/me", { cache: "no-store" });
-        const data = await response.json();
+        const currentMember = await getCurrentMember();
 
-        if (response.ok && data?.user) {
-          setMember(data.user);
+        if (active && currentMember) {
+          setMember(currentMember);
 
-          if (data.user.email) {
+          if (currentMember.email) {
             try {
               const referralResponse = await fetch(
-                `/api/referrals?email=${encodeURIComponent(data.user.email)}`,
+                `/api/referrals?email=${encodeURIComponent(currentMember.email)}`,
                 { cache: "no-store" },
               );
               const referralData = await referralResponse.json();
-              if (referralResponse.ok) {
+              if (active && referralResponse.ok) {
                 setQualified(Boolean(referralData?.promotion?.qualified));
               }
             } catch {
@@ -74,6 +75,7 @@ export default function HomeReferralRewards({ locale = "en" }: { locale?: Profes
     }
 
     return () => {
+      active = false;
       if (timer) clearTimeout(timer);
     };
   }, []);

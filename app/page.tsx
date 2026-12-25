@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import HomeSearch from "@/components/home-search";
 import HomeReferralRewards from "@/components/home-referral-rewards";
 import MaldivesPass from "@/components/maldives-pass";
-import HomeStoryPreview from "@/components/home-story-preview";
+import HomeStoryPreview, { type StoryPreviewProperty } from "@/components/home-story-preview";
 import PropertyCards from "@/components/room-first-booking-cards";
 import TripelorMark from "@/components/tripelor-mark";
 import SaveTripButton from "@/components/save-trip-button";
@@ -47,6 +47,17 @@ export default async function Home() {
   const locale = professionalLocale(cookies().get("tripelor_lang")?.value);
   const copy = coastalCopy[locale], original = translations[locale].home;
   const [reviews, managedProperties] = await Promise.all([getReviews(), publishedProperties()]);
+  // The interactive story only needs the cover photo and summarized room and
+  // experience fields. Keep the full catalog and live pricing server-side.
+  const storyProperties: StoryPreviewProperty[] = managedProperties.map(property => ({
+    status: property.status, slug: property.slug, name: property.name,
+    island: property.island, description: property.description,
+    wishlistTags: property.wishlistTags, photos: property.photos.slice(0, 1),
+    rooms: property.rooms.map(({name, mealPlan, sellingRate, totalRooms, capacity}) =>
+      ({name, mealPlan, sellingRate, totalRooms, capacity})),
+    experiences: (property.experiences || []).map(({id, name, enabled, wishlistTags}) =>
+      ({id, name, enabled, wishlistTags})),
+  }));
   const managedSlugs = new Set(managedProperties.map(property => property.slug));
   const islands = Array.from(new Set([
     ...managedProperties.map(property => property.island),
@@ -124,7 +135,7 @@ export default async function Home() {
     </section>
 
     <section className="container py-8"><Link href="/stays/nala-veli-maldives" className="group block rounded-3xl border border-[#b9a276]/40 bg-[#092d37] p-8 text-white md:p-10"><p className="text-sm uppercase tracking-[.2em] text-[#d9bd7b]">New Ukulhas stays</p><h2 className="font-display mt-3 text-3xl md:text-4xl">Nala Veli Villa & Nala Veli Beach & Spa</h2><p className="mt-3 max-w-2xl text-white/70">Explore room choices, breakfast-inclusive prices and island transfers. Booking requests are confirmed by our team.</p><span className="mt-5 inline-flex items-center gap-2 text-[#d9bd7b]">Explore Nala Veli <ArrowUpRight className="h-4 w-4"/></span></Link></section>
-    <HomeStoryPreview properties={managedProperties} locale={locale} copy={{ title: original.islandStoryTitle, body: original.islandStoryBody, cta: original.islandStoryCta }} />
+    <HomeStoryPreview properties={storyProperties} locale={locale} copy={{ title: original.islandStoryTitle, body: original.islandStoryBody, cta: original.islandStoryCta }} />
 
     <section className="container coastal-personal-grid">
       <article className="coastal-personal-card"><TripelorMark className="coastal-card-star" /><p className="coastal-eyebrow">{copy.helpEyebrow}</p><h2>{copy.helpTitle}</h2><p>{copy.helpBody}</p><Link href="/maldives-matchmaker" className="coastal-text-link">{copy.helpCta}<ArrowRight /></Link></article>
