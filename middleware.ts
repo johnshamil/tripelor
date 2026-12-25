@@ -113,6 +113,20 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Middleware only needs to run for routes protected by requiresLogin.
+// Public browsing, photos and static pages do not need an edge invocation.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|mp4|webm|woff2?)$).*)"],
+  matcher: [
+    "/account/:path*",
+    "/admin/:path*",
+    "/booking/:path*",
+    "/speedboat/:path*",
+    "/partner/:path*",
+    "/api/account/:path*",
+    "/api/admin/:path*",
+    "/api/booking/:path*",
+    "/api/cart-booking/:path*",
+    "/api/speedboat/:path*",
+    "/api/partner/:path*",
+  ],
 };

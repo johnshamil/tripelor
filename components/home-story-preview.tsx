@@ -7,6 +7,11 @@ import { propertyPhotoUrl } from "@/lib/property-model";
 import type { PublicProperty } from "@/lib/property-model";
 import type { ProfessionalLocale } from "@/lib/professional-translations";
 
+export type StoryPreviewProperty = Pick<PublicProperty, "status" | "slug" | "name" | "island" | "description" | "wishlistTags" | "photos"> & {
+  rooms: Pick<PublicProperty["rooms"][number], "name" | "mealPlan" | "sellingRate" | "totalRooms" | "capacity">[];
+  experiences: Pick<NonNullable<PublicProperty["experiences"]>[number], "id" | "name" | "enabled" | "wishlistTags">[];
+};
+
 type Mood = "reconnect" | "adventure" | "slow";
 
 const text = {
@@ -70,7 +75,7 @@ const moodTerms: Record<Mood, RegExp> = {
   slow: /relax|slow|quiet|calm|peace|beach|wellness|spa/i,
 };
 
-function score(property: PublicProperty, mood: Mood) {
+function score(property: StoryPreviewProperty, mood: Mood) {
   const tags = [
     ...(property.wishlistTags || []),
     ...(property.experiences || []).filter(item => item.enabled).flatMap(item => [item.name, ...(item.wishlistTags || [])]),
@@ -82,7 +87,7 @@ function score(property: PublicProperty, mood: Mood) {
     + (mood === "adventure" ? (property.experiences || []).filter(item => item.enabled).length : 0);
 }
 
-function suitableRooms(property: PublicProperty, mood: Mood) {
+function suitableRooms(property: StoryPreviewProperty, mood: Mood) {
   return property.rooms.filter(room => room.sellingRate > 0 && room.totalRooms > 0 &&
     (mood !== "reconnect" || room.capacity >= 2));
 }
@@ -92,7 +97,7 @@ export default function HomeStoryPreview({
   locale,
   copy,
 }: {
-  properties: PublicProperty[];
+  properties: StoryPreviewProperty[];
   locale: ProfessionalLocale;
   copy: { title: string; body: string; cta: string };
 }) {
