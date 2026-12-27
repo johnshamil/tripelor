@@ -10,6 +10,11 @@ const nextConfig = {
     return [
       { source: '/partner-quote/:path*', headers: privacyHeaders },
       { source: '/api/partner-quote/:path*', headers: privacyHeaders },
+      { source: '/invoice/:path*', headers: [
+        ...privacyHeaders,
+        { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
+      ] },
+      { source: '/api/admin/invoices/:path*', headers: privacyHeaders },
     ];
   },
 };

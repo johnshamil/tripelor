@@ -15,7 +15,7 @@ const mobileActions = [
 export default function SmoothExperience({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const adminSurface = pathname === "/admin" || pathname.startsWith("/admin/");
-  const documentSurface = pathname.startsWith("/quote/") || pathname.startsWith("/quotation/");
+  const documentSurface = pathname.startsWith("/quote/") || pathname.startsWith("/quotation/") || pathname.startsWith("/invoice/");
   const [showPlanButton, setShowPlanButton] = useState(false);
   const authSurface = ["/login", "/signup", "/forgot-password", "/reset-password"].some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
@@ -71,7 +71,7 @@ export default function SmoothExperience({ children }: { children: React.ReactNo
         {children}
       </div>
 
-      {!authSurface && !adminSurface && (
+      {!authSurface && !adminSurface && !pathname.startsWith("/invoice/") && (
         <>
           <Link
             href="/build-your-trip"
