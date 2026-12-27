@@ -23,5 +23,7 @@ jobs:
         run: node tests/nala-veli-pricing.cjs
       - name: Test hosting usage safeguards
         run: node tests/hosting-usage.cjs
+      - name: Test invoice calculations and access controls
+        run: node --test tests/manual-invoice.test.cjs
       - name: Build
         run: npm run build

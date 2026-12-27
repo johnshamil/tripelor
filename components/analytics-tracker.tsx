@@ -75,6 +75,8 @@ function deviceType() {
 }
 
 function sendEvent(eventName: AnalyticsEvent, path: string, metadata: Record<string, string | undefined> = {}) {
+  // Invoice links grant access to billing documents. Never store their tokens or content in analytics.
+  if (path === "/invoice" || path.startsWith("/invoice/") || path === "/admin/invoices" || path.startsWith("/admin/invoices/")) return;
   const traffic = trafficDetails();
   const body = {
     eventName,

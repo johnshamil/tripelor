@@ -780,6 +780,7 @@ export default function AdminQuotationBuilder() {
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Link href={quote.share_url} target="_blank" className="btn-outline min-h-[40px] px-4 text-xs">Open</Link>
+                    <a href={`/admin/invoices?quotation=${encodeURIComponent(quote.id)}`} className="btn-outline min-h-[40px] gap-2 px-4 text-xs"><FileText className="h-3.5 w-3.5" /> Create Invoice</a>
                     <button type="button" onClick={() => navigator.clipboard.writeText(absoluteShareUrl(quote))} className="btn-outline min-h-[40px] gap-2 px-4 text-xs"><Copy className="h-3.5 w-3.5" /> Copy Link</button>
                     {quote.customer_phone && <a href={`https://wa.me/${quote.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hello ${quote.customer_name}, here is your Tripelor quotation ${quote.reference}: ${absoluteShareUrl(quote)}`)}`} target="_blank" rel="noreferrer" className="btn-outline min-h-[40px] gap-2 px-4 text-xs"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}
                   </div>
