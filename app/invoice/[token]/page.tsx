@@ -9,7 +9,7 @@ import { getInvoiceByToken } from "@/lib/manual-invoice-server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Invoice | Tripelor",
+  title: "Invoice",
   description: "Private Tripelor invoice.",
   referrer: "no-referrer",
   robots: {
@@ -41,7 +41,7 @@ export default async function ManualInvoicePage({ params }: { params: { token: s
 
   return (
     <main className="manual-invoice-page bg-[#e9e2d5] py-6 text-[#071922] md:py-10">
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @page { size: A4 portrait; margin: 9mm; }
         .manual-invoice-page .quote-sheet { overflow-wrap: anywhere; }
         .manual-invoice-page .invoice-summary > *, .manual-invoice-page .invoice-parties > * { min-width: 0; }
@@ -116,7 +116,7 @@ export default async function ManualInvoicePage({ params }: { params: { token: s
           .manual-invoice-page .invoice-footer { margin-top: 4mm !important; padding-top: 3mm !important; font-size: 9px !important; line-height: 1.4 !important; break-inside: avoid; }
           .manual-invoice-page .invoice-footer p { margin-top: 3px !important; }
         }
-      `}</style>
+      ` }} />
 
       <article className="quote-sheet mx-auto w-[min(100%-1rem,1120px)] overflow-hidden border border-[#cbbfa9] bg-white shadow-[0_30px_100px_rgba(30,35,38,.18)]" aria-label={`Invoice ${invoice.reference}`}>
         <section className="invoice-header bg-[#06151c] px-5 py-7 text-white sm:px-8 md:px-9 md:py-8">
