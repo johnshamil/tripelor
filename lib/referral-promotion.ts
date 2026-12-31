@@ -3,7 +3,7 @@ export const REFERRAL_PROMOTION = {
   title: "Tripelor Share & Win – Maldives Escape",
   prize:
     "5-night stay at Uhoo’s Lavish Oasis, V. Felidhoo with Half Board meals and a day visit to Thinadhoo",
-  endsAt: "2026-12-30T18:59:59.999Z",
+  endsAt: "2027-02-28T18:59:59.999Z",
   baseShareEntries: 1,
   referredBookingEntries: 3,
   completedStayBonusEntries: 5,

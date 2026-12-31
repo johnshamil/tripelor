@@ -331,7 +331,7 @@ export default function AdminPage() {
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-400">
               Grand prize: 5 nights at Uhoo’s Lavish Oasis in V. Felidhoo with Half Board
-              meals and a day visit to Thinadhoo. The promotion closes on 30 December 2026.
+              meals and a day visit to Thinadhoo. The promotion closes on 28 February 2027.
             </p>
           </div>
 
@@ -383,7 +383,7 @@ export default function AdminPage() {
                   ? "Selecting…"
                   : referralPromotion?.promotion?.ended
                     ? "Select Winner"
-                    : "Select After 30 Dec"}
+                    : "Select After 28 Feb"}
             </button>
           </div>
         </div>

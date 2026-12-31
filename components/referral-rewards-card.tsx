@@ -17,7 +17,7 @@ import {
   Users,
 } from "lucide-react";
 
-const PROMOTION_END_LABEL = "30 December 2026";
+const PROMOTION_END_LABEL = "28 February 2027";
 
 function formatHistoryDate(value?: string | null) {
   if (!value) return "";
@@ -109,7 +109,7 @@ export default function ReferralRewardsCard({ email }: { email: string }) {
     : Math.max(
         0,
         Math.ceil(
-          (new Date(promotion.endsAt || "2026-12-30T18:59:59.999Z").getTime() - Date.now()) /
+          (new Date(promotion.endsAt || "2027-02-28T18:59:59.999Z").getTime() - Date.now()) /
             86400000,
         ),
       );

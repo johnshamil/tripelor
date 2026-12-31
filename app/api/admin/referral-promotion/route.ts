@@ -233,7 +233,7 @@ export async function POST() {
 
     if (!referralPromotionEnded()) {
       return Response.json(
-        { error: "The winner can be selected only after the promotion closes on 30 December 2026." },
+        { error: "The winner can be selected only after the promotion closes on 28 February 2027." },
         { status: 409 },
       );
     }

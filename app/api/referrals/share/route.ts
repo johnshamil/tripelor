@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
     if (referralPromotionEnded()) {
       return Response.json(
-        { error: "The 2026 referral lucky draw has ended.", promotionEnded: true },
+        { error: "The Share & Win referral lucky draw has ended.", promotionEnded: true },
         { status: 410 },
       );
     }
